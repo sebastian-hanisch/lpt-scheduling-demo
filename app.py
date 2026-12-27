@@ -64,8 +64,8 @@ st.markdown(
 die maximale Maschinenlast minimiert** ($Pm||C_{\max}$). **LPT** (Longest Processing Time first): Aufträge
 absteigend nach Bearbeitungszeit sortieren, dann jeden Auftrag greedy der aktuell am wenigsten ausgelasteten
 Maschine zuweisen. Anders als SPT/EDD/Moore-Hodgson/WSPT/Johnson (Stücke 1-4/6) ist das **nicht beweisbar
-optimal** - aber Graham (1969) hat eine **bewiesene Worst-Case-Garantie**: egal welche Instanz, LPT liegt nie
-mehr als $\frac{4}{3} - \frac{1}{3m}$ mal über dem echten Optimum. Eine dritte Art von Ergebnis in dieser Linie:
+optimal** - aber Graham (1969) hat eine **bewiesene Worst-Case-Garantie**: egal welche Instanz, der Cmax-Wert von
+LPT ist höchstens das $(\frac{4}{3} - \frac{1}{3m})$-Fache des echten Optimums. Eine dritte Art von Ergebnis in dieser Linie:
 nach "exakter Beweis" (Stück 1-4/6) und "nur Heuristik, keine Garantie" (Stück 5) jetzt "keine Optimalität, aber
 eine bewiesene Grenze, wie schlecht es werden kann".
 """
@@ -198,7 +198,13 @@ elif a.gap_arbitrary < 0 or a.gap_random < 0:
     worse_than = "die beliebige Reihenfolge" if a.gap_arbitrary < 0 else "eine zufällige Reihenfolge"
     worst_gap = min(a.gap_arbitrary, a.gap_random)
     vehicle_hint = " (hier zusätzlich durch Rüstzeiten, die Graham nicht kennt)" if vehicle == "logistik" else ""
-    st.warning(f"⚠️ LPT schneidet hier sogar schlechter ab als {worse_than}: Der Cmax-Wert liegt dort {abs(worst_gap):.1f} % unter dem von LPT{vehicle_hint}. Kein Fehler - Grahams Garantie begrenzt den Abstand zum ECHTEN OPTIMUM (siehe CP-SAT-Feld oben), nicht den Abstand zu einer bestimmten anderen Regel auf genau dieser Instanz. Das kann auch OHNE Rüstzeiten vorkommen - anders als bei den bewiesen optimalen Regeln in Stück 1-4/6.")
+    if a.optimal is not None and a.optimal_proven:
+        cp_hint = " (siehe CP-SAT-Feld oben)"
+    elif int(n_jobs) > C.EXACT_MAX_N:
+        cp_hint = f" (das die Demo nur bis n = {C.EXACT_MAX_N} ausrechnet)"
+    else:
+        cp_hint = ""
+    st.warning(f"⚠️ LPT schneidet hier sogar schlechter ab als {worse_than}: Der Cmax-Wert liegt dort {abs(worst_gap):.1f} % unter dem von LPT{vehicle_hint}. Kein Fehler - Grahams Garantie begrenzt den Abstand zum ECHTEN OPTIMUM{cp_hint}, nicht den Abstand zu einer bestimmten anderen Regel auf genau dieser Instanz. Das kann auch OHNE Rüstzeiten vorkommen - anders als bei den bewiesen optimalen Regeln in Stück 1-4/6.")
 else:
     tail = " (auch mit Rüstzeiten - bei dieser Instanz trifft LPT trotzdem das Optimum, das ist nicht garantiert)" if vehicle == "logistik" and a.optimal is not None and a.lpt_matches_optimum else ""
     st.success(f"✅ Der Cmax-Wert liegt bei derselben Zuweisung ohne Sortierung {a.gap_arbitrary:.1f} % und bei einer zufälligen Reihenfolge {a.gap_random:.1f} % über dem von LPT{tail}.")
@@ -245,8 +251,11 @@ st.subheader("🔬 Werkstatt/Logistik: bleibt LPT gut, wenn Rüstzeiten dazukomm
 if st.button("Rüstzeit von 0 bis 60 Minuten durchfahren (dauert wenige Sekunden)", key="setup_start"):
     st.session_state["setup_on"] = True
 if st.session_state.get("setup_on"):
-    rows_s = _setup_gap_sweep(min(int(n_jobs), C.EXACT_MAX_N), int(m_machines), int(n_families))
+    setup_n = min(int(n_jobs), C.EXACT_MAX_N)
+    rows_s = _setup_gap_sweep(setup_n, int(m_machines), int(n_families))
     st.plotly_chart(build_setup_gap(rows_s), width="stretch", key="setup_chart")
+    st.caption(f"Gerechnet mit n = {setup_n} Aufträgen (höchstens {C.EXACT_MAX_N}), {int(m_machines)} Maschinen und {int(n_families)} Familien, "
+               "Mittel über 5 feste Instanzen. Die Zahlen in der README gelten für n = 8, 3 Maschinen, 3 Familien.")
     st.caption("LPT sortiert weiterhin nur nach Bearbeitungszeit und ignoriert die Rüstzeit beim Familienwechsel; verglichen mit der echten Optimallösung MIT Rüstzeiten (CP-SAT, deshalb kleine Instanz). Anders als bei Stück 1-4/6: der Abstand bei Rüstzeit 0 ist NICHT automatisch null - LPT ist schon ohne Rüstzeiten keine bewiesen optimale Regel (siehe 🚧 unten).")
 
 st.markdown("---")
@@ -285,11 +294,17 @@ ausgelasteten Maschine zuweisen: $C_{\max} \le (2 - \frac{1}{m}) \cdot C_{\max}^
 $C_{\max} \le (\frac{4}{3} - \frac{1}{3m}) \cdot C_{\max}^{\text{opt}}$ - eine engere Garantie allein durch die
 Sortierung, ohne den Zuordnungs-Algorithmus selbst zu ändern.
 
-**Warum die Sortierung hilft (Beweisskizze).** Sei $j^*$ der Auftrag, der zuletzt fertig wird. Jede Maschine war
-bis zu diesem Zeitpunkt beschäftigt, also $C_{\max} \le \bar C + p_{j^*}$ mit $\bar C$ = mittlere Last vor
-$j^*$s Zuweisung, und $\bar C \le C_{\max}^{\text{opt}} - \frac{p_{j^*}}{m}$. Bei LPT ist $p_{j^*}$ klein (spät
-sortiert), was die Schranke verbessert - bei beliebiger Reihenfolge kann $p_{j^*}$ selbst schon fast
-$C_{\max}^{\text{opt}}$ groß sein.
+**Warum die Sortierung hilft (Beweisskizze).** Sei $j^*$ der Auftrag, der zuletzt fertig wird. Bis zu seinem Start
+war jede Maschine beschäftigt, also $C_{\max} \le \bar C + p_{j^*}$ mit $\bar C$ = mittlere Last vor $j^*$s Zuweisung,
+und $\bar C \le C_{\max}^{\text{opt}} - \frac{p_{j^*}}{m}$, zusammen
+$C_{\max} \le C_{\max}^{\text{opt}} + (1 - \frac{1}{m}) \, p_{j^*}$. Bei beliebiger Reihenfolge lässt sich $p_{j^*}$ nur
+durch $C_{\max}^{\text{opt}}$ begrenzen, das ergibt $2 - \frac{1}{m}$.
+
+Bei LPT darf man die Aufträge nach $j^*$ aus der Liste streichen ($C_{\max}$ bleibt gleich, das Optimum wird höchstens
+kleiner); dann ist $j^*$ der kürzeste Auftrag. Ist $p_{j^*} \le C_{\max}^{\text{opt}}/3$, folgt aus der Ungleichung die
+Schranke $\frac{4}{3} - \frac{1}{3m}$. Ist $p_{j^*} > C_{\max}^{\text{opt}}/3$, sind alle Aufträge länger als ein Drittel
+des Optimums, keine Maschine eines optimalen Plans hat drei davon, und LPT ist in diesem Fall selbst optimal
+(Lenstra/Shmoys, *Elements of Scheduling*, Satz 9.2).
 
 **CP-SAT-Modell** (`solve_exact`): ein Mehrfach-Kreis-Modell ("multiple circuit", VRP-Variante) über einen
 gemeinsamen Depot-Knoten und bis zu $m$ Rundreisen - optimiert Zuordnung UND Reihenfolge je Maschine gemeinsam;

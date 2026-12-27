@@ -61,6 +61,22 @@ def test_negative_gap_is_shown_honestly_not_as_a_broken_sign():
     assert any("schneidet hier sogar schlechter ab" in w.value for w in at.warning)
 
 
+def test_warning_points_to_the_cp_sat_field_only_when_it_shows_an_optimum():
+    """Bei n > EXACT_MAX_N steht im CP-SAT-Feld kein Optimum; der Warntext darf dann nicht darauf verweisen."""
+    at = _run(n_slider=10, m_slider=2, seed_input=19, vehicle_radio="neutral")
+    _ok(at)
+    text = next(w.value for w in at.warning if "schneidet hier sogar schlechter ab" in w.value)
+    assert "CP-SAT-Feld" not in text
+    assert f"nur bis n = {C.EXACT_MAX_N}" in text
+
+
+def test_setup_experiment_names_the_instance_size_it_uses():
+    at = _run(n_slider=20)
+    next(b for b in at.button if b.key == "setup_start").click().run()
+    _ok(at)
+    assert any(f"mit n = {C.EXACT_MAX_N} Aufträgen" in c.value for c in at.caption)
+
+
 @pytest.mark.parametrize("name", list(C.PRESETS))
 def test_every_preset_button_runs(name):
     at = _run()

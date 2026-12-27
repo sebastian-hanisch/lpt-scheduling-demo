@@ -97,6 +97,16 @@ def test_setup_gap_is_small_but_not_necessarily_zero_without_setup_time():
     assert 0.0 <= row["gap_mean"] < 15.0
 
 
+def test_setup_gap_numbers_of_the_readme():
+    """Die README-Werte gelten für n = 8 Aufträge, 3 Maschinen, 3 Familien."""
+    for row, expected in zip(setup_rows(), (3.9, 5.2, 9.6, 16.6, 39.6)):
+        near(row["gap_mean"], expected, 0.05)
+
+
+def test_worst_observed_case_stays_at_about_91_percent_of_the_bound():
+    near(max(r["worst_over_bound"] for r in graham_rows()), 0.91, 0.005)
+
+
 def test_setup_gap_trends_upward_with_the_setup_time():
     rows = setup_rows()
     assert rows[-1]["gap_mean"] > rows[0]["gap_mean"]

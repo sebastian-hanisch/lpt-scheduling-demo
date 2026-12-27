@@ -31,16 +31,17 @@ Stücks**: Grahams Garantie bindet nur das Verhältnis zum ECHTEN OPTIMUM, NICHT
 einer bestimmten anderen Regel auf einer bestimmten Instanz - **LPT kann deshalb sogar OHNE Rüstzeiten
 schlechter abschneiden als die beliebige oder eine zufällige Reihenfolge** (gemessen: n=10, m=2, Seed 19, der Cmax-Wert
 der Zuweisung ohne Sortierung 3,7 % unter dem von LPT). Das war bei KEINER der bewiesen optimalen Regeln in Stück 1-4/6 möglich.
-**Grahams Schranke selbst wird nie verletzt** (100 % Trefferquote über n=2..9 und m=2..4, CP-SAT-geprüft) - das
-ist der eigentliche, unverrückbare Beweis. Auf dem Werkstatt/Logistik-Vehikel wächst der Abstand zum Optimum
-zusätzlich mit der Rüstzeit (von **3,9 %** bei 0 Minuten auf **39,6 %** bei 60 Minuten je Familienwechsel).
+**Grahams Schranke selbst wird nie verletzt** (100 % Trefferquote über n=2..9 und m=2..4, CP-SAT-geprüft) - bewiesen
+hat sie Graham (1969), die Messung prüft sie nur an diesen Instanzen. Auf dem Werkstatt/Logistik-Vehikel wächst der
+Abstand zum Optimum zusätzlich mit der Rüstzeit (bei 8 Aufträgen, 3 Maschinen und 3 Familien von **3,9 %** bei 0
+Minuten auf **39,6 %** bei 60 Minuten je Familienwechsel).
 
 | Frage | Ergebnis (Mittel über 5 feste Instanzen, Seeds 100000–100004, mit je 3 Ketten-Seeds) |
 |---|---|
 | Standardfall (20 Aufträge, 3 Maschinen) | ✅ Cmax liegt bei beliebiger Reihenfolge **5,9 %**, bei Zufall **6,9 %** über dem von LPT |
 | **Grahams Schranke (n=2..9, m=2..4)** | ✅ **NIE** verletzt - schlechtester beobachteter Fall bei ~91 % der Schranke |
 | **LPT kann eine falsche Regel schlagen lassen** | ❌ **Ja, auch ohne Rüstzeiten** (n=10, m=2, Seed 19: -3,7 %) - eine echte Überraschung |
-| **Vehikel Werkstatt/Logistik** | ❌ Rüstzeit 0/5/15/30/60 Minuten: **3,9/5,2/9,6/16,6/39,6 %** über dem Optimum |
+| **Vehikel Werkstatt/Logistik** (n=8, m=3, 3 Familien) | ❌ Rüstzeit 0/5/15/30/60 Minuten: **3,9/5,2/9,6/16,6/39,6 %** über dem Optimum |
 
 ## Was die Demo zeigt
 
@@ -86,8 +87,7 @@ Werkstatt zusätzlich Rüstzeit und Anzahl Familien), Seed der Instanz (+ 🎲),
 ## Was nicht funktioniert hat / Grenzen
 
 - **Vorab-Annahme: "LPT ist auf dem neutralen Vehikel immer mindestens so gut wie die falschen Regeln" (wie bei
-  Stück 1-4/6)** - **widerlegt, und zwar deutlich häufiger als erwartet** (~3,6 % der getesteten Kombinationen
-  aus n, m und Seed): Grahams Garantie ist eine Schranke gegenüber dem ECHTEN OPTIMUM, keine paarweise
+  Stück 1-4/6)** - **widerlegt** (Beispiel: n=10, m=2, Seed 19, siehe oben): Grahams Garantie ist eine Schranke gegenüber dem ECHTEN OPTIMUM, keine paarweise
   Dominanz-Garantie gegenüber einer bestimmten anderen Regel auf einer bestimmten Instanz. Das ist KEIN Fehler,
   sondern der Kern dessen, was "bewiesene Worst-Case-Garantie" von "bewiesene Optimalität" unterscheidet - aber
   die App-Anzeige musste dafür von Anfang an vorzeichenkorrekt und mit einer ehrlichen Erklärung gebaut werden
